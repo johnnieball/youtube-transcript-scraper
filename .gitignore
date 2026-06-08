@@ -1,0 +1,32 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Scraped output
+output/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Personal URL lists (keep urls.txt template tracked, ignore local copies)
+urls.local.txt
+urls_test.txt
+
+# Packaging
+dist/
+*.zip
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

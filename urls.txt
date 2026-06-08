@@ -1,0 +1,17 @@
+# Paste YouTube links here — one per line. Lines starting with # are ignored.
+#
+# You can mix any of these:
+#   https://www.youtube.com/watch?v=VIDEO_ID
+#   https://youtu.be/VIDEO_ID
+#   https://www.youtube.com/shorts/VIDEO_ID
+#   https://www.youtube.com/playlist?list=PLAYLIST_ID
+#   https://www.youtube.com/@channelname/videos
+#
+# Tip: most people use the web page instead of this file —
+#   double-click "start.command" (Mac), or ask Claude Code to "start the web page".
+#
+# Using the command line?
+#   1. Add links above.
+#   2. (Playlists/channels only) run:  python scrape.py expand
+#      then delete any videos you don't want from the list it adds below.
+#   3. Run:  python scrape.py fetch

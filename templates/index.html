@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>YouTube Transcript Scraper</title>
+<style>
+  :root {
+    --bg: #f6f6f4;
+    --card: #ffffff;
+    --ink: #1c1c1a;
+    --muted: #6b6b66;
+    --line: #e4e4df;
+    --accent: #c4302b;       /* youtube-ish red */
+    --accent-ink: #ffffff;
+    --ok: #1a7f4b;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
+  header h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  header p { color: var(--muted); margin: 0 0 28px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px;
+    margin-bottom: 20px;
+  }
+  .step { font-size: 13px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 10px; }
+  label { display: block; font-weight: 600; margin: 0 0 6px; }
+  textarea {
+    width: 100%;
+    min-height: 150px;
+    resize: vertical;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    background: #fcfcfb;
+    color: var(--ink);
+  }
+  textarea:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .hint code { background: #efefea; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 11px 18px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform .04s ease, background .15s ease;
+  }
+  button:hover:not(:disabled) { background: #f3f3ef; }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.primary:hover:not(:disabled) { background: #a82723; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  details { margin-top: 14px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  details input[type=text] {
+    margin-top: 8px; padding: 9px 11px; border: 1px solid var(--line);
+    border-radius: 8px; width: 240px; font: inherit; font-size: 14px;
+  }
+  #log {
+    display: none;
+    background: #1c1c1a;
+    color: #e8e8e3;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font: 12.5px/1.55 ui-monospace, Menlo, Consolas, monospace;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .spin {
+    display: inline-block; width: 14px; height: 14px; margin-right: 8px;
+    border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+    border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #result { display: none; }
+  #result.show { display: block; }
+  .ok-badge { color: var(--ok); font-weight: 700; }
+  ul.files { list-style: none; padding: 0; margin: 14px 0 0; max-height: 240px; overflow-y: auto; }
+  ul.files li { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  ul.files li a { color: var(--ink); text-decoration: none; }
+  ul.files li a:hover { text-decoration: underline; }
+  .banner {
+    background: #fff8e6; border: 1px solid #f0e2b8; color: #6a5414;
+    border-radius: 10px; padding: 12px 14px; font-size: 13.5px; margin-top: 16px;
+  }
+  .note { font-size: 13px; color: var(--muted); margin-top: 24px; text-align: center; }
+  .note a { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>YouTube Transcript Scraper</h1>
+    <p>Paste links, get clean text transcripts. No accounts, no setup.</p>
+  </header>
+
+  <div class="card">
+    <p class="step">Step 1 — Paste your links</p>
+    <label for="urls">YouTube URLs (one per line)</label>
+    <textarea id="urls" placeholder="https://www.youtube.com/watch?v=VIDEO_ID
+https://youtu.be/VIDEO_ID
+https://www.youtube.com/playlist?list=PLAYLIST_ID
+https://www.youtube.com/@channelname/videos"></textarea>
+    <p class="hint">
+      Plain video links work straight away. Pasted a <strong>playlist</strong> or
+      <strong>channel</strong>? Click <em>Expand</em> first to turn it into a list of videos
+      you can trim down.
+    </p>
+
+    <details>
+      <summary>Options (date filter for playlists/channels)</summary>
+      <input type="text" id="date" placeholder="2025-01-01  or  2025-01-01:2025-06-30" />
+      <p class="hint">Only keep videos from this date onwards, or within a range. Leave blank for all.</p>
+    </details>
+
+    <div class="row">
+      <button id="btn-expand" onclick="run('expand')">Expand playlists / channels</button>
+      <button id="btn-fetch" class="primary" onclick="run('fetch')">Get transcripts →</button>
+    </div>
+  </div>
+
+  <div class="card" id="progress-card" style="display:none">
+    <p class="step" id="progress-step">Working…</p>
+    <pre id="log"></pre>
+    <div id="result">
+      <p><span class="ok-badge">✓</span> <span id="result-text"></span></p>
+      <div class="row">
+        <a id="dl-zip"><button class="primary">⬇ Download all (.zip)</button></a>
+        <a id="dl-combined"><button>⬇ Download combined.md</button></a>
+      </div>
+      <ul class="files" id="files"></ul>
+    </div>
+  </div>
+
+  <p class="note">
+    Running this for whole channels or hundreds of videos? See the
+    <code>README</code> for the optional proxy that prevents YouTube rate-limiting.
+  </p>
+</div>
+
+<script>
+let polling = null;
+
+function setBusy(busy) {
+  document.getElementById('btn-expand').disabled = busy;
+  document.getElementById('btn-fetch').disabled = busy;
+}
+
+async function run(mode) {
+  const urls = document.getElementById('urls').value.trim();
+  if (!urls) { alertBanner('Please paste at least one YouTube URL.'); return; }
+  const date_filter = document.getElementById('date').value.trim();
+
+  setBusy(true);
+  document.getElementById('progress-card').style.display = 'block';
+  document.getElementById('result').classList.remove('show');
+  const logEl = document.getElementById('log');
+  logEl.style.display = 'block';
+  logEl.textContent = '';
+  document.getElementById('progress-step').innerHTML =
+    '<span class="spin"></span>' + (mode === 'expand' ? 'Expanding…' : 'Fetching transcripts…');
+  document.getElementById('progress-card').scrollIntoView({ behavior: 'smooth' });
+
+  let job_id;
+  try {
+    const res = await fetch('/api/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode, urls, date_filter }),
+    });
+    const data = await res.json();
+    if (data.error) { throw new Error(data.error); }
+    job_id = data.job_id;
+  } catch (e) {
+    finishError(e.message);
+    return;
+  }
+
+  if (polling) clearInterval(polling);
+  polling = setInterval(() => poll(job_id, mode), 1200);
+  poll(job_id, mode);
+}
+
+async function poll(job_id, mode) {
+  let data;
+  try {
+    const res = await fetch('/api/status/' + job_id);
+    data = await res.json();
+  } catch (e) { return; }
+
+  const logEl = document.getElementById('log');
+  logEl.textContent = (data.log || []).join('\n');
+  logEl.scrollTop = logEl.scrollHeight;
+
+  if (data.state === 'running') return;
+
+  clearInterval(polling);
+  polling = null;
+  setBusy(false);
+
+  if (data.state === 'error' && mode === 'fetch' && (!data.files || !data.files.length)) {
+    document.getElementById('progress-step').textContent = 'Finished with errors';
+    return;
+  }
+  if (data.state === 'error') {
+    document.getElementById('progress-step').textContent = 'Finished with errors';
+    return;
+  }
+
+  if (mode === 'expand') {
+    // Drop the expanded list back into the textarea for the user to trim.
+    if (data.expanded_text) {
+      document.getElementById('urls').value = data.expanded_text;
+    }
+    document.getElementById('progress-step').textContent =
+      '✓ Expanded. Review the list above, delete any you don’t want, then “Get transcripts”.';
+    document.getElementById('urls').scrollIntoView({ behavior: 'smooth' });
+  } else {
+    showResult(job_id, data.files || []);
+  }
+}
+
+function showResult(job_id, files) {
+  document.getElementById('progress-step').textContent = 'Done';
+  const r = document.getElementById('result');
+  r.classList.add('show');
+  document.getElementById('result-text').textContent =
+    files.length + (files.length === 1 ? ' transcript saved.' : ' transcripts saved.');
+  document.getElementById('dl-zip').href = '/api/download/' + job_id + '.zip';
+  const combined = files.includes('combined.md');
+  const dlc = document.getElementById('dl-combined');
+  if (combined) {
+    dlc.href = '/api/download/' + job_id + '/combined.md';
+    dlc.style.display = '';
+  } else {
+    dlc.style.display = 'none';
+  }
+  const ul = document.getElementById('files');
+  ul.innerHTML = '';
+  files.filter(f => f !== 'combined.md').forEach(f => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = '/api/download/' + job_id + '/' + encodeURIComponent(f);
+    a.textContent = '📄 ' + f;
+    li.appendChild(a);
+    ul.appendChild(li);
+  });
+}
+
+function finishError(msg) {
+  setBusy(false);
+  if (polling) { clearInterval(polling); polling = null; }
+  document.getElementById('progress-card').style.display = 'block';
+  document.getElementById('progress-step').textContent = 'Error';
+  const logEl = document.getElementById('log');
+  logEl.style.display = 'block';
+  logEl.textContent = msg;
+}
+
+function alertBanner(msg) {
+  finishError(msg);
+}
+</script>
+</body>
+</html>
